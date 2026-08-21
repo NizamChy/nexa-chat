@@ -4,15 +4,11 @@ import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-  const {
-    login,
-    isAuthenticated,
-    isLoading,
-    loginError,
-  } = useAuth();
+  const { login, isAuthenticated, isLoading, loginError } = useAuth();
 
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -24,9 +20,7 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, router]);
 
-  async function handleSubmit(
-    event: React.FormEvent,
-  ) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
     setError("");
@@ -35,9 +29,7 @@ export default function LoginPage() {
     const cleanName = name.trim();
 
     if (!cleanPhone) {
-      setError(
-        "Please enter your phone number.",
-      );
+      setError("Please enter your phone number.");
       return;
     }
 
@@ -65,12 +57,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center text-white">
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-            <MessageCircle size={28} />
+            <Link href="/">
+              <MessageCircle size={28} />
+            </Link>
           </div>
 
-          <h1 className="text-3xl font-bold">
-            Welcome to Nexa
-          </h1>
+          <h1 className="text-3xl font-bold">Welcome to Nexa</h1>
 
           <p className="mt-2 text-slate-400">
             Conversations that feel instant.
@@ -83,10 +75,7 @@ export default function LoginPage() {
         >
           <div className="space-y-5">
             <div>
-              <label
-                htmlFor="phone"
-                className="mb-2 block text-sm font-medium"
-              >
+              <label htmlFor="phone" className="mb-2 block text-sm font-medium">
                 Phone number
               </label>
 
@@ -94,9 +83,7 @@ export default function LoginPage() {
                 id="phone"
                 type="tel"
                 value={phone}
-                onChange={(event) =>
-                  setPhone(event.target.value)
-                }
+                onChange={(event) => setPhone(event.target.value)}
                 placeholder="+15551234567"
                 autoComplete="tel"
                 className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100"
@@ -104,19 +91,14 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="name"
-                className="mb-2 block text-sm font-medium"
-              >
+              <label htmlFor="name" className="mb-2 block text-sm font-medium">
                 Your name
               </label>
 
               <input
                 id="name"
                 value={name}
-                onChange={(event) =>
-                  setName(event.target.value)
-                }
+                onChange={(event) => setName(event.target.value)}
                 placeholder="Ada Lovelace"
                 autoComplete="name"
                 className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100"
@@ -125,8 +107,7 @@ export default function LoginPage() {
 
             {(error || loginError) && (
               <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error ||
-                  "Something went wrong. Please try again."}
+                {error || "Something went wrong. Please try again."}
               </div>
             )}
 
@@ -135,9 +116,7 @@ export default function LoginPage() {
               disabled={isLoading}
               className="w-full rounded-xl bg-slate-950 py-3 font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isLoading
-                ? "Signing in..."
-                : "Continue"}
+              {isLoading ? "Signing in..." : "Continue"}
             </button>
           </div>
         </form>

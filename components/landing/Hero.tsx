@@ -6,7 +6,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden px-6 py-24 md:py-36">
+    <section className="relative overflow-hidden px-6 py-20 md:py-32">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(148,163,184,0.18),transparent_45%)]" />
 
       <div className="relative mx-auto max-w-5xl text-center">
@@ -18,6 +18,19 @@ export default function Hero() {
         >
           <Sparkles size={14} />
           Conversations, redesigned.
+        </motion.div>
+
+        <br />
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs text-slate-300"
+        >
+          <Sparkles size={14} />
+          Developed by <span className="font-semibold text-white">Nizam Chowdhury</span>
+          <Sparkles size={14} />
         </motion.div>
 
         <motion.h1

@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useConversations } from "@/hooks/useConversations";
 
 import { useRealtimeMessages } from "@/hooks/useRealtimeMessages";
+import Link from "next/link";
 
 export default function ChatLayout() {
   const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth();
@@ -59,7 +60,9 @@ export default function ChatLayout() {
             <div className="flex items-center justify-between border-b px-5 py-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-white">
-                  <MessageCircle size={18} />
+                  <Link href="/">
+                    <MessageCircle size={18} />
+                  </Link>
                 </div>
 
                 <div>
