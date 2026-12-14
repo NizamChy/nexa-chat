@@ -35,7 +35,7 @@ export default function MessageBubble({
         }`}
       >
         {senderName && (
-          <p className="mb-1 px-1 text-[11px] font-medium text-slate-500">
+          <p className="mb-1 px-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             {senderName}
           </p>
         )}
@@ -43,8 +43,8 @@ export default function MessageBubble({
         <div
           className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-6 ${
             isMine
-              ? "rounded-br-md bg-slate-950 text-white"
-              : "rounded-bl-md bg-white text-slate-800 shadow-sm"
+              ? "rounded-br-md bg-slate-950 dark:bg-white text-white dark:text-slate-950"
+              : "rounded-bl-md bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm"
           } ${message.pending ? "opacity-60" : ""}`}
         >
           {message.text}
@@ -52,7 +52,7 @@ export default function MessageBubble({
 
         {(endsGroup || message.pending) && (
           <p
-            className={`mt-1 px-1 text-[10px] text-slate-400 ${
+            className={`mt-1 px-1 text-[10px] text-slate-400 dark:text-slate-500 ${
               isMine ? "text-right" : "text-left"
             }`}
           >

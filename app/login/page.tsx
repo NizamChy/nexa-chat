@@ -5,6 +5,7 @@ import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,10 +54,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+    <main className="relative flex min-h-screen items-center justify-center bg-slate-100 px-4 dark:bg-slate-950">
+      <ThemeToggle className="absolute right-4 top-4 text-slate-500 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white" />
       <div className="w-full max-w-md">
-        <div className="mb-8 text-center text-white">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
+        <div className="mb-8 text-center text-slate-900 dark:text-white">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white dark:bg-white/10">
             <Link href="/">
               <MessageCircle size={28} />
             </Link>
@@ -64,18 +66,21 @@ export default function LoginPage() {
 
           <h1 className="text-3xl font-bold">Welcome to Nexa</h1>
 
-          <p className="mt-2 text-slate-400">
+          <p className="mt-2 text-slate-500 dark:text-slate-400">
             Conversations that feel instant.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-3xl bg-white p-6 shadow-2xl"
+          className="rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800"
         >
           <div className="space-y-5">
             <div>
-              <label htmlFor="phone" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="phone"
+                className="mb-2 block text-sm font-medium text-slate-800 dark:text-slate-200"
+              >
                 Phone number
               </label>
 
@@ -86,12 +91,15 @@ export default function LoginPage() {
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="+15551234567"
                 autoComplete="tel"
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100"
+                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-800"
               />
             </div>
 
             <div>
-              <label htmlFor="name" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="mb-2 block text-sm font-medium text-slate-800 dark:text-slate-200"
+              >
                 Your name
               </label>
 
@@ -101,12 +109,12 @@ export default function LoginPage() {
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Ada Lovelace"
                 autoComplete="name"
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100"
+                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-800"
               />
             </div>
 
             {(error || loginError) && (
-              <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-300">
                 {error || "Something went wrong. Please try again."}
               </div>
             )}
@@ -114,7 +122,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-xl bg-slate-950 py-3 font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-xl bg-slate-950 py-3 font-medium text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoading ? "Signing in..." : "Continue"}
             </button>

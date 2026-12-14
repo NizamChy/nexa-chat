@@ -60,7 +60,7 @@ export default function NewConversation({
         />
 
         {error && (
-          <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p className="mt-3 rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-600 dark:text-red-400">
             {error}
           </p>
         )}
