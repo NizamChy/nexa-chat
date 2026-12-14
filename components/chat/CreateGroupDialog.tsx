@@ -92,14 +92,14 @@ export default function CreateGroupDialog({
             onChange={(event) => setName(event.target.value)}
             placeholder="Project Team"
             maxLength={80}
-            className="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-slate-900"
+            className="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-slate-900 dark:focus:border-slate-400"
           />
         </div>
 
         <div>
           <p className="mb-2 flex items-center justify-between text-sm font-medium">
             Members
-            <span className="text-xs font-normal text-slate-400">
+            <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
               {selectedUsers.length} selected
             </span>
           </p>
@@ -111,7 +111,7 @@ export default function CreateGroupDialog({
                   key={item.id}
                   type="button"
                   onClick={() => toggleUser(item)}
-                  className="flex items-center gap-1 rounded-full bg-slate-900 py-1.5 pl-3 pr-2 text-xs font-medium text-white hover:bg-slate-700"
+                  className="flex items-center gap-1 rounded-full bg-slate-900 dark:bg-slate-100 py-1.5 pl-3 pr-2 text-xs font-medium text-white dark:text-slate-950 hover:bg-slate-700 dark:hover:bg-slate-300"
                   aria-label={`Remove ${item.name}`}
                 >
                   {item.name}
@@ -131,7 +131,7 @@ export default function CreateGroupDialog({
         </div>
 
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p className="rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-600 dark:text-red-400">
             {error}
           </p>
         )}
@@ -139,7 +139,7 @@ export default function CreateGroupDialog({
         <button
           type="submit"
           disabled={isCreating}
-          className="w-full rounded-xl bg-slate-950 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
+          className="w-full rounded-xl bg-slate-950 dark:bg-white py-3 text-sm font-medium text-white dark:text-slate-950 transition hover:bg-slate-800 dark:hover:bg-slate-200 disabled:opacity-50"
         >
           {isCreating ? "Creating…" : "Create group"}
         </button>

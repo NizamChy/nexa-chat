@@ -45,25 +45,25 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl ${
+        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white dark:bg-slate-900 shadow-2xl sm:rounded-3xl ${
           size === "lg" ? "sm:max-w-lg" : "sm:max-w-md"
         }`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b p-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="font-semibold text-slate-900">
+            <h2 id={titleId} className="font-semibold text-slate-900 dark:text-slate-100">
               {title}
             </h2>
 
             {description && (
-              <p className="mt-1 text-xs text-slate-500">{description}</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{description}</p>
             )}
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
             aria-label="Close"
           >
             <X size={18} />

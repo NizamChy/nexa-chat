@@ -130,19 +130,19 @@ export default function MessageList({ conversation, currentUserId }: Props) {
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="h-full overflow-y-auto bg-slate-50 px-4 py-4 md:px-8"
+        className="h-full overflow-y-auto bg-slate-50 dark:bg-slate-950 px-4 py-4 md:px-8"
         aria-live="polite"
       >
         <div className="mx-auto flex max-w-3xl flex-col">
           {hasNextPage && !isLoading && (
             <div className="flex justify-center py-2">
               {isFetchingNextPage ? (
-                <Loader2 size={17} className="animate-spin text-slate-400" />
+                <Loader2 size={17} className="animate-spin text-slate-400 dark:text-slate-500" />
               ) : (
                 <button
                   type="button"
                   onClick={loadOlder}
-                  className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm hover:text-slate-900"
+                  className="rounded-full bg-white dark:bg-slate-900 px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 shadow-sm hover:text-slate-900 dark:hover:text-slate-100"
                 >
                   Load older messages
                 </button>
@@ -158,7 +158,7 @@ export default function MessageList({ conversation, currentUserId }: Props) {
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="mt-3 rounded-lg border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+                className="mt-3 rounded-lg border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 Try again
               </button>
@@ -167,7 +167,7 @@ export default function MessageList({ conversation, currentUserId }: Props) {
             <div className="flex min-h-[50vh] items-center justify-center">
               <div className="text-center">
                 <p className="text-sm font-medium">No messages yet</p>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
                   Say hello to start the conversation.
                 </p>
               </div>
@@ -209,7 +209,7 @@ export default function MessageList({ conversation, currentUserId }: Props) {
                 <Fragment key={message.id}>
                   {newDay && date && (
                     <div className="my-4 text-center">
-                      <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-400 shadow-sm">
+                      <span className="rounded-full bg-white dark:bg-slate-900 px-3 py-1 text-[11px] font-medium text-slate-400 dark:text-slate-500 shadow-sm">
                         {formatDayLabel(date)}
                       </span>
                     </div>
@@ -233,7 +233,7 @@ export default function MessageList({ conversation, currentUserId }: Props) {
         <button
           type="button"
           onClick={scrollToBottom}
-          className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-white shadow-lg transition hover:bg-slate-800"
+          className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 dark:bg-white text-white dark:text-slate-950 shadow-lg transition hover:bg-slate-800 dark:hover:bg-slate-200"
           aria-label="Jump to latest message"
         >
           <ArrowDown size={18} />
@@ -251,7 +251,7 @@ function MessageSkeleton() {
           key={index}
           className={`flex ${index % 2 === 0 ? "justify-start" : "justify-end"}`}
         >
-          <div className="h-12 w-40 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-12 w-40 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-700" />
         </div>
       ))}
     </div>

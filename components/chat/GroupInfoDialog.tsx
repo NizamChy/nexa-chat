@@ -92,14 +92,14 @@ export default function GroupInfoDialog({
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
-              className="min-w-0 flex-1 rounded-xl border px-4 py-2.5 text-sm outline-none focus:border-slate-900"
+              className="min-w-0 flex-1 rounded-xl border px-4 py-2.5 text-sm outline-none focus:border-slate-900 dark:focus:border-slate-400"
             />
             <button
               type="submit"
               disabled={
                 busy || !name.trim() || name.trim() === conversation.name
               }
-              className="rounded-xl bg-slate-950 px-4 text-sm font-medium text-white disabled:opacity-40"
+              className="rounded-xl bg-slate-950 dark:bg-white px-4 text-sm font-medium text-white dark:text-slate-950 disabled:opacity-40"
             >
               Rename
             </button>
@@ -108,7 +108,7 @@ export default function GroupInfoDialog({
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Members
             </h3>
 
@@ -116,7 +116,7 @@ export default function GroupInfoDialog({
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <UserPlus size={14} />
                 Add people
@@ -125,7 +125,7 @@ export default function GroupInfoDialog({
           </div>
 
           {adding && (
-            <div className="mb-4 rounded-2xl border bg-slate-50 p-3">
+            <div className="mb-4 rounded-2xl border bg-slate-50 dark:bg-slate-950 p-3">
               <UserSearch
                 autoFocus
                 search={search}
@@ -146,7 +146,7 @@ export default function GroupInfoDialog({
                   setAdding(false);
                   setSearch("");
                 }}
-                className="mt-2 w-full rounded-lg py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
+                className="mt-2 w-full rounded-lg py-2 text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 Done
               </button>
@@ -160,7 +160,7 @@ export default function GroupInfoDialog({
 
               return (
                 <li key={member.id} className="flex items-center gap-3 p-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
                     {getInitials(member.name)}
                   </div>
 
@@ -168,18 +168,18 @@ export default function GroupInfoDialog({
                     <p className="flex items-center gap-2 truncate text-sm font-medium">
                       {member.name}
                       {isMe && (
-                        <span className="text-xs font-normal text-slate-400">
+                        <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
                           You
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-slate-400">
+                    <p className="truncate text-xs text-slate-400 dark:text-slate-500">
                       {member.phone}
                     </p>
                   </div>
 
                   {isAdmin && (
-                    <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                    <span className="flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                       <ShieldCheck size={12} />
                       Admin
                     </span>
@@ -197,7 +197,7 @@ export default function GroupInfoDialog({
                               "Couldn't make them an admin.",
                             )
                           }
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
                         >
                           Make admin
                         </button>
@@ -211,7 +211,7 @@ export default function GroupInfoDialog({
                             "Couldn't remove them.",
                           )
                         }
-                        className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+                        className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-40"
                       >
                         Remove
                       </button>
@@ -224,7 +224,7 @@ export default function GroupInfoDialog({
         </section>
 
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p className="rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-600 dark:text-red-400">
             {error}
           </p>
         )}
@@ -240,7 +240,7 @@ export default function GroupInfoDialog({
               );
               if (ok) onLeft();
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 dark:border-red-900 py-3 text-sm font-medium text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50"
           >
             <LogOut size={16} />
             Leave group

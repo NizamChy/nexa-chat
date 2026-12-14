@@ -56,7 +56,7 @@ export default function ConversationList({
               <button
                 type="button"
                 onClick={() => setDialog("group")}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border text-slate-700 transition hover:bg-slate-50"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 aria-label="Create group"
                 title="Create group"
               >
@@ -66,7 +66,7 @@ export default function ConversationList({
               <button
                 type="button"
                 onClick={() => setDialog("direct")}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 text-white transition hover:bg-slate-800"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 transition hover:bg-slate-800 dark:hover:bg-slate-200"
                 aria-label="New conversation"
                 title="New conversation"
               >
@@ -78,7 +78,7 @@ export default function ConversationList({
           <div className="relative">
             <Search
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
             />
 
             <input
@@ -86,7 +86,7 @@ export default function ConversationList({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search conversations"
               aria-label="Search conversations"
-              className="w-full rounded-xl bg-slate-100 py-3 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-slate-200"
+              className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 py-3 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700"
             />
           </div>
         </header>
@@ -102,7 +102,7 @@ export default function ConversationList({
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="mt-3 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+                className="mt-3 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 Try again
               </button>
@@ -118,14 +118,14 @@ export default function ConversationList({
               />
             ))
           ) : search.trim() ? (
-            <p className="px-5 py-16 text-center text-sm text-slate-400">
+            <p className="px-5 py-16 text-center text-sm text-slate-400 dark:text-slate-500">
               No conversations match &ldquo;{search.trim()}&rdquo;.
             </p>
           ) : (
             <div className="px-5 py-16 text-center">
               <p className="text-sm font-medium">No conversations yet</p>
 
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
                 Start one with the + button.
               </p>
             </div>
@@ -155,11 +155,11 @@ function ConversationSkeleton() {
     <div className="space-y-2 p-2">
       {Array.from({ length: 5 }).map((_, index) => (
         <div key={index} className="flex gap-3 rounded-2xl p-3">
-          <div className="h-12 w-12 animate-pulse rounded-full bg-slate-100" />
+          <div className="h-12 w-12 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
 
           <div className="flex-1 space-y-2 pt-1">
-            <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
-            <div className="h-2 w-36 animate-pulse rounded bg-slate-100" />
+            <div className="h-3 w-24 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+            <div className="h-2 w-36 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
           </div>
         </div>
       ))}

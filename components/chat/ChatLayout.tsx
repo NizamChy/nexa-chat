@@ -10,6 +10,7 @@ import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
 import GroupInfoDialog from "./GroupInfoDialog";
+import ThemeToggle from "@/components/ThemeToggle";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useConversations } from "@/hooks/useConversations";
@@ -27,19 +28,13 @@ export default function ChatLayout() {
 
   if (authLoading || !isAuthenticated || !user) {
     return (
-      <div className="flex min-h-dvh w-full items-center justify-center bg-slate-100">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-950" />
+      <div className="flex min-h-dvh w-full items-center justify-center bg-slate-100 dark:bg-slate-800">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-slate-950 dark:border-t-white" />
       </div>
     );
   }
 
-  return (
-    <ChatScreen
-      userId={user.id}
-      userName={user.name}
-      onLogout={logout}
-    />
-  );
+  return <ChatScreen userId={user.id} userName={user.name} onLogout={logout} />;
 }
 
 function ChatScreen({
@@ -66,7 +61,8 @@ function ChatScreen({
    * list until the refetch lands, so keep the chat
    * pane open (showing a spinner) while fetching.
    */
-  const chatOpen = Boolean(selectedId) && (Boolean(activeConversation) || isFetching);
+  const chatOpen =
+    Boolean(selectedId) && (Boolean(activeConversation) || isFetching);
 
   function select(id: string | null) {
     setSelectedId(id);
@@ -74,8 +70,8 @@ function ChatScreen({
   }
 
   return (
-    <main className="h-dvh w-full overflow-hidden bg-slate-100">
-      <div className="mx-auto flex h-full w-full max-w-[1600px] overflow-hidden bg-white shadow-xl">
+    <main className="h-dvh w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+      <div className="mx-auto flex h-full w-full max-w-[1600px] overflow-hidden bg-white dark:bg-slate-900 shadow-xl">
         <aside
           className={`w-full flex-col border-r md:flex md:w-[350px] md:shrink-0 ${
             chatOpen ? "hidden" : "flex"
@@ -83,27 +79,30 @@ function ChatScreen({
         >
           <div className="flex items-center justify-between border-b px-5 py-4">
             <Link href="/" className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950">
                 <MessageCircle size={18} />
               </span>
 
               <span className="min-w-0">
                 <span className="block text-sm font-bold">Nexa</span>
-                <span className="block truncate text-[11px] text-slate-400">
+                <span className="block truncate text-[11px] text-slate-400 dark:text-slate-500">
                   {userName}
                 </span>
               </span>
             </Link>
 
-            <button
-              type="button"
-              onClick={onLogout}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900"
-              aria-label="Log out"
-              title="Log out"
-            >
-              <LogOut size={17} />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <ThemeToggle className="text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100" />
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
+                aria-label="Log out"
+                title="Log out"
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
           </div>
 
           {socketStatus === "reconnecting" && <ConnectionBanner />}
@@ -161,8 +160,8 @@ function ChatScreen({
               )}
             </>
           ) : selectedId && isFetching ? (
-            <div className="flex flex-1 items-center justify-center bg-slate-50">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-950" />
+            <div className="flex flex-1 items-center justify-center bg-slate-50 dark:bg-slate-950">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-slate-950 dark:border-t-white" />
             </div>
           ) : (
             <EmptyChat />
@@ -177,7 +176,7 @@ function ConnectionBanner() {
   return (
     <div
       role="status"
-      className="flex items-center gap-2 bg-amber-50 px-5 py-2 text-xs font-medium text-amber-800"
+      className="flex items-center gap-2 bg-amber-50 dark:bg-amber-950/40 px-5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300"
     >
       <WifiOff size={14} />
       Reconnecting… new messages will appear when you&apos;re back online.
@@ -187,15 +186,15 @@ function ConnectionBanner() {
 
 function EmptyChat() {
   return (
-    <div className="flex flex-1 items-center justify-center bg-slate-50">
+    <div className="flex flex-1 items-center justify-center bg-slate-50 dark:bg-slate-950">
       <div className="max-w-sm px-6 text-center">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900 text-white">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950">
           <MessageCircle size={30} />
         </div>
 
         <h2 className="text-xl font-semibold">Your conversations</h2>
 
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Pick a conversation on the left, or start a new one.
         </p>
       </div>
