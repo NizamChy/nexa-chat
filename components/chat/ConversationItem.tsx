@@ -5,8 +5,9 @@ import { Users } from "lucide-react";
 import type { Conversation } from "@/types/conversation";
 
 import {
-  formatMessageTime,
+  formatConversationTime,
   getConversationTitle,
+  getInitials,
 } from "@/lib/chat-utils";
 
 interface Props {
@@ -22,70 +23,42 @@ export default function ConversationItem({
   currentUserId,
   onClick,
 }: Props) {
-  const title =
-    getConversationTitle(
-      conversation,
-      currentUserId,
-    );
+  const title = getConversationTitle(conversation, currentUserId);
+  const lastMessage = conversation.lastMessage;
+  const time = lastMessage ? formatConversationTime(lastMessage) : "";
 
-  const initials =
-    title
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(
-        (part) => part[0],
-      )
-      .join("")
-      .toUpperCase();
+  const mine =
+    Boolean(currentUserId) && lastMessage?.senderId === currentUserId;
 
-  const lastMessage =
-    conversation.lastMessage;
-
-  const lastMessageTime =
-    lastMessage
-      ? formatMessageTime(
-          lastMessage,
-        )
-      : "";
+  const preview = lastMessage?.text
+    ? `${mine ? "You: " : ""}${lastMessage.text}`
+    : conversation.isGroup
+      ? `${conversation.participants.length} members`
+      : "No messages yet";
 
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-current={selected ? "true" : undefined}
       className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${
-        selected
-          ? "bg-slate-100"
-          : "hover:bg-slate-50"
+        selected ? "bg-slate-100" : "hover:bg-slate-50"
       }`}
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold">
-        {conversation.isGroup ? (
-          <Users size={19} />
-        ) : (
-          initials || "?"
-        )}
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
+        {conversation.isGroup ? <Users size={19} /> : getInitials(title)}
       </div>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-semibold">
-            {title}
-          </p>
+          <p className="truncate text-sm font-semibold">{title}</p>
 
-          {lastMessageTime && (
-            <span className="shrink-0 text-[10px] text-slate-400">
-              {lastMessageTime}
-            </span>
+          {time && (
+            <span className="shrink-0 text-[11px] text-slate-400">{time}</span>
           )}
         </div>
 
-        <p className="mt-1 truncate text-xs text-slate-500">
-          {lastMessage?.text ||
-            (conversation.isGroup
-              ? `${conversation.participants.length} members`
-              : "No messages yet")}
-        </p>
+        <p className="mt-1 truncate text-xs text-slate-500">{preview}</p>
       </div>
     </button>
   );

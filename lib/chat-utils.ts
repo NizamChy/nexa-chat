@@ -128,12 +128,16 @@ export function getConversationTitle(
 
 export function getConversationSubtitle(
   conversation: Conversation,
+  currentUserId?: string,
 ): string {
   if (conversation.isGroup) {
     return `${conversation.participants.length} members`;
   }
 
-  return "Direct conversation";
+  return (
+    getOtherParticipant(conversation, currentUserId)?.phone ||
+    "Direct conversation"
+  );
 }
 
 /* --------------------------------
@@ -252,4 +256,75 @@ export function sortMessagesChronologically(
       return a.index - b.index;
     })
     .map((item) => item.message);
+}
+/* --------------------------------
+   Display helpers
+-------------------------------- */
+
+export function getInitials(name: string): string {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "?"
+  );
+}
+
+function startOfDay(date: Date): number {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * "Today", "Yesterday", or a date, for the
+ * separators between days in a chat.
+ */
+export function formatDayLabel(date: Date): string {
+  const diff = startOfDay(new Date()) - startOfDay(date);
+
+  if (diff <= 0) return "Today";
+  if (diff === DAY) return "Yesterday";
+
+  return date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year:
+      date.getFullYear() === new Date().getFullYear()
+        ? undefined
+        : "numeric",
+  });
+}
+
+export function isSameDay(a: Date, b: Date): boolean {
+  return startOfDay(a) === startOfDay(b);
+}
+
+/**
+ * Time for the conversation list: the time today,
+ * "Yesterday", or a short date.
+ */
+export function formatConversationTime(
+  message: Message,
+): string {
+  const date = getMessageDate(message);
+
+  if (!date) return "";
+
+  const diff = startOfDay(new Date()) - startOfDay(date);
+
+  if (diff <= 0) return formatMessageTime(message);
+  if (diff === DAY) return "Yesterday";
+
+  return date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+  });
 }

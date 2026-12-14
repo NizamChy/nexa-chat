@@ -1,203 +1,128 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, Loader2 } from "lucide-react";
 
 import MessageBubble from "./MessageBubble";
 
 import { useMessages } from "@/hooks/useMessages";
-import { useAuth } from "@/hooks/useAuth";
-
+import {
+  formatDayLabel,
+  getMessageDate,
+  isOwnMessage,
+  isSameDay,
+} from "@/lib/chat-utils";
 import type { Conversation } from "@/types/conversation";
-
-import { getOtherParticipant, isOwnMessage } from "@/lib/chat-utils";
+import type { Message } from "@/types/message";
 
 interface Props {
-  conversationId: string;
-  conversation?: Conversation | null;
+  conversation: Conversation;
+  currentUserId: string;
 }
 
-export default function MessageList({ conversationId, conversation }: Props) {
-  const { user } = useAuth();
+const NEAR_BOTTOM = 150;
+const LOAD_OLDER_AT = 120;
 
+/**
+ * Mounted once per conversation (the parent keys
+ * it by id), so every ref starts fresh.
+ *
+ * Scroll rules:
+ * - first load → jump to the newest message
+ * - older page loaded at the top → keep the
+ *   message you were reading in place
+ * - new message at the bottom → follow it if you
+ *   were near the bottom or sent it yourself;
+ *   otherwise show the "jump to latest" button
+ */
+export default function MessageList({ conversation, currentUserId }: Props) {
   const {
     messages,
     isLoading,
+    isError,
+    refetch,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useMessages(conversationId);
+  } = useMessages(conversation.id);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const didInitialScroll = useRef(false);
+  const nearBottom = useRef(true);
+  const heightBeforeOlder = useRef<number | null>(null);
+  const lastMessageId = useRef<string | null>(null);
 
-  const previousHeight = useRef<number | null>(null);
+  const [showJump, setShowJump] = useState(false);
 
-  const initialLoad = useRef(true);
+  const newest = messages[messages.length - 1];
 
-  const previousMessageCount = useRef(messages.length);
-
-  const [showJumpButton, setShowJumpButton] = useState(false);
-
-  /*
-   * Find sender name.
-   */
-  function getSenderName(senderId: string): string {
-    if (!senderId) {
-      return "";
-    }
-
-    /*
-     * Current user.
-     */
-    if (user?.id && String(user.id) === String(senderId)) {
-      return user.name || "You";
-    }
-
-    /*
-     * Direct conversation other user.
-     */
-    const otherParticipant = conversation
-      ? getOtherParticipant(conversation, user?.id)
-      : undefined;
-
-    if (otherParticipant && String(otherParticipant.id) === String(senderId)) {
-      return otherParticipant.name || otherParticipant.phone || "";
-    }
-
-    /*
-     * Search all conversation participants.
-     */
-    const participant = conversation?.participants.find(
-      (item) => String(item.id) === String(senderId),
-    );
-
-    return participant?.name || participant?.phone || "";
-  }
-
-  /*
-   * Reset when switching conversation.
-   */
-  useEffect(() => {
-    initialLoad.current = true;
-
-    previousMessageCount.current = 0;
-
-    setShowJumpButton(false);
-
-    const container = containerRef.current;
-
-    if (container) {
-      container.scrollTop = container.scrollHeight;
-    }
-  }, [conversationId]);
-
-  /*
-   * Initial scroll and preserve scroll
-   * position while loading older messages.
-   */
   useLayoutEffect(() => {
     const container = containerRef.current;
 
-    if (!container || !messages.length) {
-      return;
-    }
+    if (!container || !messages.length) return;
 
-    /*
-     * Initial load:
-     * latest message at bottom.
-     */
-    if (initialLoad.current) {
+    if (!didInitialScroll.current) {
+      didInitialScroll.current = true;
       container.scrollTop = container.scrollHeight;
+    } else if (heightBeforeOlder.current !== null) {
+      container.scrollTop +=
+        container.scrollHeight - heightBeforeOlder.current;
+      heightBeforeOlder.current = null;
+    } else if (newest && newest.id !== lastMessageId.current) {
+      const mine = isOwnMessage(newest, currentUserId);
 
-      initialLoad.current = false;
-
-      previousMessageCount.current = messages.length;
-
-      return;
+      if (mine || nearBottom.current) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "smooth",
+        });
+      }
     }
 
-    /*
-     * Older messages loaded:
-     * preserve current viewport.
-     */
-    if (previousHeight.current !== null) {
-      const newHeight = container.scrollHeight;
+    lastMessageId.current = newest?.id ?? null;
+  }, [messages.length, newest, currentUserId]);
 
-      container.scrollTop += newHeight - previousHeight.current;
-
-      previousHeight.current = null;
-    }
-  }, [messages.length]);
-
-  /*
-   * New message handling.
-   *
-   * If already near bottom:
-   * scroll down.
-   *
-   * If user is reading old messages:
-   * don't force scroll.
-   */
-  useEffect(() => {
-    if (messages.length <= previousMessageCount.current) {
-      previousMessageCount.current = messages.length;
-
-      return;
-    }
-
+  function loadOlder() {
     const container = containerRef.current;
 
-    if (!container) {
-      return;
-    }
+    if (!container || !hasNextPage || isFetchingNextPage) return;
 
-    const distanceFromBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight;
-
-    if (distanceFromBottom < 150) {
-      bottomRef.current?.scrollIntoView({
-        behavior: "smooth",
-      });
-
-      setShowJumpButton(false);
-    } else {
-      setShowJumpButton(true);
-    }
-
-    previousMessageCount.current = messages.length;
-  }, [messages.length]);
+    heightBeforeOlder.current = container.scrollHeight;
+    fetchNextPage();
+  }
 
   function handleScroll() {
     const container = containerRef.current;
 
-    if (!container) {
-      return;
-    }
+    if (!container) return;
 
-    const distanceFromBottom =
+    const distance =
       container.scrollHeight - container.scrollTop - container.clientHeight;
 
-    setShowJumpButton(distanceFromBottom > 180);
+    nearBottom.current = distance < NEAR_BOTTOM;
+    setShowJump(distance > NEAR_BOTTOM * 1.5);
 
-    /*
-     * Load older messages at top.
-     */
-    if (container.scrollTop < 100 && hasNextPage && !isFetchingNextPage) {
-      previousHeight.current = container.scrollHeight;
-
-      fetchNextPage();
+    if (container.scrollTop < LOAD_OLDER_AT) {
+      loadOlder();
     }
   }
 
   function scrollToBottom() {
-    bottomRef.current?.scrollIntoView({
+    containerRef.current?.scrollTo({
+      top: containerRef.current.scrollHeight,
       behavior: "smooth",
     });
+  }
 
-    setShowJumpButton(false);
+  function senderNameFor(message: Message): string {
+    if (message.sender?.name) return message.sender.name;
+
+    const member = conversation.participants.find(
+      (participant) => participant.id === message.senderId,
+    );
+
+    return member?.name || member?.phone || "Former member";
   }
 
   return (
@@ -205,76 +130,106 @@ export default function MessageList({ conversationId, conversation }: Props) {
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="h-full overflow-y-auto bg-slate-50 px-4 py-6 md:px-8"
+        className="h-full overflow-y-auto bg-slate-50 px-4 py-4 md:px-8"
+        aria-live="polite"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-3">
-          {isFetchingNextPage && (
+        <div className="mx-auto flex max-w-3xl flex-col">
+          {hasNextPage && !isLoading && (
             <div className="flex justify-center py-2">
-              <Loader2 size={17} className="animate-spin text-slate-400" />
+              {isFetchingNextPage ? (
+                <Loader2 size={17} className="animate-spin text-slate-400" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={loadOlder}
+                  className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm hover:text-slate-900"
+                >
+                  Load older messages
+                </button>
+              )}
             </div>
           )}
 
           {isLoading ? (
             <MessageSkeleton />
+          ) : isError ? (
+            <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
+              <p className="text-sm font-medium">Couldn&apos;t load messages</p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-3 rounded-lg border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+              >
+                Try again
+              </button>
+            </div>
           ) : messages.length === 0 ? (
             <div className="flex min-h-[50vh] items-center justify-center">
               <div className="text-center">
                 <p className="text-sm font-medium">No messages yet</p>
-
                 <p className="mt-2 text-xs text-slate-400">
-                  Send the first message.
+                  Say hello to start the conversation.
                 </p>
               </div>
             </div>
           ) : (
-            <>
-              <div className="mb-4 text-center">
-                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-400 shadow-sm">
-                  Today
-                </span>
-              </div>
+            messages.map((message, index) => {
+              const previous = messages[index - 1];
+              const date = getMessageDate(message);
+              const previousDate = previous ? getMessageDate(previous) : null;
 
-              {messages.map((message, index) => {
-                const mine = isOwnMessage(message, user?.id);
+              const newDay =
+                Boolean(date) &&
+                (!previousDate || !isSameDay(previousDate, date!));
 
-                const previous = messages[index - 1];
+              const mine = isOwnMessage(message, currentUserId);
 
-                const showSender =
-                  index === 0 || previous?.senderId !== message.senderId;
+              const next = messages[index + 1];
+              const nextDate = next ? getMessageDate(next) : null;
+              const endsGroup =
+                !next ||
+                next.senderId !== message.senderId ||
+                !date ||
+                !nextDate ||
+                !isSameDay(date, nextDate);
 
-                // const showSender =
-                //   !mine &&
-                //   (
-                //     index === 0 ||
-                //     previous?.senderId !==
-                //       message.senderId
-                //   );
+              const startsGroup =
+                newDay || previous?.senderId !== message.senderId;
 
-                /*
-                 * Prefer sender returned
-                 * directly by API.
-                 */
-                const senderName =
-                  message.sender?.name || getSenderName(message.senderId);
+              /*
+               * Names only matter in groups, and
+               * only on other people's messages.
+               */
+              const senderName =
+                conversation.isGroup && !mine && startsGroup
+                  ? senderNameFor(message)
+                  : undefined;
 
-                return (
+              return (
+                <Fragment key={message.id}>
+                  {newDay && date && (
+                    <div className="my-4 text-center">
+                      <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-400 shadow-sm">
+                        {formatDayLabel(date)}
+                      </span>
+                    </div>
+                  )}
+
                   <MessageBubble
-                    key={message.id}
                     message={message}
                     isMine={mine}
-                    showSender={showSender}
                     senderName={senderName}
+                    startsGroup={startsGroup}
+                    endsGroup={endsGroup}
                   />
-                );
-              })}
-            </>
+                </Fragment>
+              );
+            })
           )}
-
-          <div ref={bottomRef} />
         </div>
       </div>
 
-      {showJumpButton && (
+      {showJump && (
         <button
           type="button"
           onClick={scrollToBottom}
@@ -290,17 +245,13 @@ export default function MessageList({ conversationId, conversation }: Props) {
 
 function MessageSkeleton() {
   return (
-    <div className="space-y-4">
-      {Array.from({
-        length: 6,
-      }).map((_, index) => (
+    <div className="space-y-4 py-2">
+      {Array.from({ length: 6 }).map((_, index) => (
         <div
           key={index}
-          className={`flex ${
-            index % 2 === 0 ? "justify-start" : "justify-end"
-          }`}
+          className={`flex ${index % 2 === 0 ? "justify-start" : "justify-end"}`}
         >
-          <div className="h-12 w-32 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-12 w-40 animate-pulse rounded-2xl bg-slate-200" />
         </div>
       ))}
     </div>

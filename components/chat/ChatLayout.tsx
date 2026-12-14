@@ -1,123 +1,187 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { MessageCircle, LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { LogOut, MessageCircle, WifiOff } from "lucide-react";
 
 import ConversationList from "./ConversationList";
 import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
+import GroupInfoDialog from "./GroupInfoDialog";
 
 import { useAuth } from "@/hooks/useAuth";
-
 import { useConversations } from "@/hooks/useConversations";
-
 import { useRealtimeMessages } from "@/hooks/useRealtimeMessages";
-import Link from "next/link";
-
-// try
 
 export default function ChatLayout() {
+  const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth();
-
-  const { conversations } = useConversations();
-
-  const [selectedConversation, setSelectedConversation] = useState<
-    string | null
-  >(null);
-
-  useRealtimeMessages();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      window.location.href = "/login";
+      router.replace("/login");
     }
-  }, [authLoading, isAuthenticated]);
+  }, [authLoading, isAuthenticated, router]);
 
-  const activeConversation = useMemo(
-    () =>
-      conversations.find(
-        (conversation) => conversation.id === selectedConversation,
-      ) ?? null,
-    [conversations, selectedConversation],
-  );
-
-  if (authLoading || !isAuthenticated) {
+  if (authLoading || !isAuthenticated || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100">
+      <div className="flex min-h-dvh w-full items-center justify-center bg-slate-100">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-950" />
       </div>
     );
   }
 
   return (
-    <main className="h-screen overflow-hidden bg-slate-100">
-      <div className="mx-auto flex h-full max-w-[1600px] overflow-hidden bg-white shadow-xl">
+    <ChatScreen
+      userId={user.id}
+      userName={user.name}
+      onLogout={logout}
+    />
+  );
+}
+
+function ChatScreen({
+  userId,
+  userName,
+  onLogout,
+}: {
+  userId: string;
+  userName: string;
+  onLogout: () => void;
+}) {
+  const { conversations, isFetching } = useConversations();
+  const socketStatus = useRealtimeMessages();
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  const activeConversation =
+    conversations.find((conversation) => conversation.id === selectedId) ??
+    null;
+
+  /*
+   * A just-created conversation may not be in the
+   * list until the refetch lands, so keep the chat
+   * pane open (showing a spinner) while fetching.
+   */
+  const chatOpen = Boolean(selectedId) && (Boolean(activeConversation) || isFetching);
+
+  function select(id: string | null) {
+    setSelectedId(id);
+    setInfoOpen(false);
+  }
+
+  return (
+    <main className="h-dvh w-full overflow-hidden bg-slate-100">
+      <div className="mx-auto flex h-full w-full max-w-[1600px] overflow-hidden bg-white shadow-xl">
         <aside
-          className={`w-full border-r md:w-[350px] ${
-            selectedConversation ? "hidden md:block" : "block"
+          className={`w-full flex-col border-r md:flex md:w-[350px] md:shrink-0 ${
+            chatOpen ? "hidden" : "flex"
           }`}
         >
-          <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between border-b px-5 py-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-white">
-                  <Link href="/">
-                    <MessageCircle size={18} />
-                  </Link>
-                </div>
+          <div className="flex items-center justify-between border-b px-5 py-4">
+            <Link href="/" className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
+                <MessageCircle size={18} />
+              </span>
 
-                <div>
-                  <p className="text-sm font-bold">Nexa</p>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">Nexa</span>
+                <span className="block truncate text-[11px] text-slate-400">
+                  {userName}
+                </span>
+              </span>
+            </Link>
 
-                  <p className="text-[10px] text-slate-400">{user?.name}</p>
-                </div>
-              </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
 
-              <button
-                onClick={logout}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900"
-                title="Log out"
-              >
-                <LogOut size={17} />
-              </button>
-            </div>
+          {socketStatus === "reconnecting" && <ConnectionBanner />}
 
-            <div className="min-h-0 flex-1">
-              <ConversationList
-                selectedConversation={selectedConversation}
-                onSelectConversation={setSelectedConversation}
-              />
-            </div>
+          <div className="min-h-0 flex-1">
+            <ConversationList
+              selectedConversation={selectedId}
+              onSelectConversation={select}
+            />
           </div>
         </aside>
 
         <section
-          className={`flex min-w-0 flex-1 flex-col ${
-            selectedConversation ? "flex" : "hidden md:flex"
+          className={`min-w-0 flex-1 flex-col ${
+            chatOpen ? "flex" : "hidden md:flex"
           }`}
         >
+          {socketStatus === "reconnecting" && (
+            <div className="md:hidden">
+              <ConnectionBanner />
+            </div>
+          )}
+
           {activeConversation ? (
             <>
               <ChatHeader
                 conversation={activeConversation}
-                currentUserId={user?.id}
-                onBack={() => setSelectedConversation(null)}
+                currentUserId={userId}
+                onBack={() => select(null)}
+                onOpenInfo={() => setInfoOpen(true)}
               />
 
+              {/*
+               * Keyed by conversation so scroll state
+               * and the draft start fresh per chat.
+               */}
               <MessageList
-                conversationId={activeConversation.id}
+                key={activeConversation.id}
                 conversation={activeConversation}
+                currentUserId={userId}
               />
 
-              <MessageInput conversationId={activeConversation.id} />
+              <MessageInput
+                key={`input-${activeConversation.id}`}
+                conversationId={activeConversation.id}
+              />
+
+              {infoOpen && activeConversation.isGroup && (
+                <GroupInfoDialog
+                  conversation={activeConversation}
+                  currentUserId={userId}
+                  onClose={() => setInfoOpen(false)}
+                  onLeft={() => select(null)}
+                />
+              )}
             </>
+          ) : selectedId && isFetching ? (
+            <div className="flex flex-1 items-center justify-center bg-slate-50">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-950" />
+            </div>
           ) : (
             <EmptyChat />
           )}
         </section>
       </div>
     </main>
+  );
+}
+
+function ConnectionBanner() {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2 bg-amber-50 px-5 py-2 text-xs font-medium text-amber-800"
+    >
+      <WifiOff size={14} />
+      Reconnecting… new messages will appear when you&apos;re back online.
+    </div>
   );
 }
 
@@ -132,7 +196,7 @@ function EmptyChat() {
         <h2 className="text-xl font-semibold">Your conversations</h2>
 
         <p className="mt-2 text-sm text-slate-500">
-          Select a conversation from the sidebar to start chatting.
+          Pick a conversation on the left, or start a new one.
         </p>
       </div>
     </div>
