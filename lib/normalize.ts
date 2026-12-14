@@ -14,9 +14,27 @@ function getId(value: unknown): string {
     item.id ??
       item._id ??
       item.userId ??
-      item.conversationId ??
       "",
   );
+}
+
+/**
+ * A reference that may be a bare id string
+ * (e.g. `sender: "64ab..."`) or a populated
+ * object (e.g. `sender: { _id, name }`).
+ */
+function getRefId(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  return getId(value);
+}
+
+function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function getString(
@@ -201,7 +219,7 @@ export function normalizeMessage(
       "authorId",
       "fromId",
     ]) ||
-    getId(senderValue);
+    getRefId(senderValue);
 
   const createdAt = normalizeDate(
     item.createdAt ??
@@ -219,11 +237,19 @@ export function normalizeMessage(
         "conversationId",
         "conversation_id",
         "chatId",
-      ]),
+      ]) ||
+      getRefId(
+        item.conversation ?? item.chat,
+      ),
 
     senderId,
 
-    sender: senderValue
+    /*
+     * The API usually sends `sender` as a bare
+     * id string. Only build a user object when
+     * it is actually populated.
+     */
+    sender: isPlainObject(senderValue)
       ? normalizeUser(senderValue)
       : undefined,
 
@@ -337,11 +363,28 @@ export function normalizeConversation(
     item.lastMessage ??
     item.latestMessage;
 
-  const lastMessage =
-    lastMessageValue
+  /*
+   * Groups without messages come back as
+   * `lastMessage: {}`, so treat a message
+   * with neither id nor text as missing.
+   */
+  const parsedLastMessage =
+    isPlainObject(lastMessageValue)
       ? normalizeMessage(
           lastMessageValue,
         )
+      : null;
+
+  const lastMessage =
+    parsedLastMessage &&
+    (parsedLastMessage.id ||
+      parsedLastMessage.text)
+      ? {
+          ...parsedLastMessage,
+          conversationId:
+            parsedLastMessage.conversationId ||
+            getId(value),
+        }
       : null;
 
   /*
@@ -467,6 +510,28 @@ export function normalizeMessagePage(
         object.has_more ??
         nextCursor,
     );
+  }
+
+  /*
+   * The API returns { messages, hasMore } with
+   * no cursor. Its `before` param expects a
+   * message id, so the next cursor is the
+   * oldest message in this page.
+   */
+  if (hasMore && !nextCursor && messages.length) {
+    const oldest = messages.reduce(
+      (current, message) =>
+        new Date(message.createdAt).getTime() <
+        new Date(current.createdAt).getTime()
+          ? message
+          : current,
+    );
+
+    nextCursor = oldest.id || null;
+  }
+
+  if (!nextCursor) {
+    hasMore = false;
   }
 
   return {

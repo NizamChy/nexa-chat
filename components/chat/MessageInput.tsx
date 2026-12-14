@@ -1,100 +1,102 @@
 "use client";
 
-import {
-  FormEvent,
-  useState,
-} from "react";
-import {
-  Paperclip,
-  Send,
-} from "lucide-react";
+import { FormEvent, useLayoutEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
 
-import { useMessages } from "@/hooks/useMessages";
+import { useSendMessage } from "@/hooks/useMessages";
+import { getApiErrorMessage } from "@/lib/api-client";
 
 interface Props {
   conversationId: string;
 }
 
-export default function MessageInput({
-  conversationId,
-}: Props) {
+const MAX_LENGTH = 4000;
+
+export default function MessageInput({ conversationId }: Props) {
   const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const {
-    sendMessage,
-    isSending,
-  } = useMessages(conversationId);
+  const send = useSendMessage(conversationId);
 
-  async function handleSubmit(
-    event: FormEvent,
-  ) {
-    event.preventDefault();
+  /* Grow with the text, up to max-h-32. */
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [text]);
+
+  function handleSubmit(event?: FormEvent) {
+    event?.preventDefault();
 
     const value = text.trim();
+    if (!value) return;
 
-    if (!value || isSending) return;
+    /*
+     * Clear straight away — the message already
+     * shows as "Sending…". If it fails, put the
+     * text back so nothing is lost.
+     */
+    setText("");
+    setError("");
 
-    try {
-      await sendMessage({
-        text: value,
-      });
+    send.mutate(
+      { text: value, tempId: `temp-${Date.now()}-${Math.random()}` },
+      {
+        onError: (err) => {
+          setText((current) => current || value);
+          setError(getApiErrorMessage(err, "Message not sent. Try again."));
+        },
+      },
+    );
 
-      setText("");
-    } catch (error) {
-      console.error(
-        "Failed to send message:",
-        error,
-      );
-    }
+    textareaRef.current?.focus();
   }
 
   return (
     <div className="border-t bg-white p-3 md:p-4">
+      {error && (
+        <p
+          role="alert"
+          className="mx-auto mb-2 max-w-3xl rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600"
+        >
+          {error}
+        </p>
+      )}
+
       <form
         onSubmit={handleSubmit}
         className="mx-auto flex max-w-3xl items-end gap-2"
       >
-        <button
-          type="button"
-          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-slate-100 sm:flex"
-        >
-          <Paperclip size={19} />
-        </button>
-
         <textarea
+          ref={textareaRef}
           value={text}
-          onChange={(event) =>
-            setText(event.target.value)
-          }
+          onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (
               event.key === "Enter" &&
-              !event.shiftKey
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing
             ) {
               event.preventDefault();
-
-              if (text.trim()) {
-                event.currentTarget.form?.requestSubmit();
-              }
+              handleSubmit();
             }
           }}
-          placeholder="Write a message..."
+          placeholder="Write a message…"
+          aria-label="Message"
           rows={1}
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border bg-slate-50 px-4 py-3 text-sm outline-none focus:border-slate-300 focus:bg-white"
+          maxLength={MAX_LENGTH}
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border bg-slate-50 px-4 py-2.5 text-sm leading-6 outline-none focus:border-slate-300 focus:bg-white"
         />
 
         <button
           type="submit"
-          disabled={
-            !text.trim() || isSending
-          }
+          disabled={!text.trim()}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Send message"
         >
-          {isSending ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-          ) : (
-            <Send size={18} />
-          )}
+          <Send size={18} />
         </button>
       </form>
     </div>

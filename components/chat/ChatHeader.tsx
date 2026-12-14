@@ -1,85 +1,45 @@
 "use client";
 
-import {
-  ArrowLeft,
-  MoreHorizontal,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, Info, Users } from "lucide-react";
 
 import type { Conversation } from "@/types/conversation";
 
 import {
   getConversationSubtitle,
   getConversationTitle,
-  getOtherParticipant,
+  getInitials,
 } from "@/lib/chat-utils";
 
 interface Props {
   conversation: Conversation;
   currentUserId?: string;
   onBack: () => void;
+  onOpenInfo: () => void;
 }
 
 export default function ChatHeader({
   conversation,
   currentUserId,
   onBack,
+  onOpenInfo,
 }: Props) {
-  const title =
-    getConversationTitle(
-      conversation,
-      currentUserId,
-    );
-
-  const subtitle =
-    getConversationSubtitle(
-      conversation,
-    );
-
-  const otherParticipant =
-    getOtherParticipant(
-      conversation,
-      currentUserId,
-    );
-
-  const initials =
-    title
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(
-        (part) => part[0],
-      )
-      .join("")
-      .toUpperCase();
+  const title = getConversationTitle(conversation, currentUserId);
+  const subtitle = getConversationSubtitle(conversation, currentUserId);
 
   return (
-    <header className="flex h-[76px] shrink-0 items-center justify-between border-b bg-white px-4 md:px-6">
+    <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 border-b bg-white px-3 md:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <button
+          type="button"
           onClick={onBack}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 md:hidden"
-          aria-label="Back"
+          aria-label="Back to conversations"
         >
-          <ArrowLeft
-            size={19}
-          />
+          <ArrowLeft size={19} />
         </button>
 
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-xs font-bold">
-          {conversation.isGroup ? (
-            <Users size={19} />
-          ) : otherParticipant?.avatar ? (
-            <img
-              src={
-                otherParticipant.avatar
-              }
-              alt={title}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            initials || "?"
-          )}
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
+          {conversation.isGroup ? <Users size={19} /> : getInitials(title)}
         </div>
 
         <div className="min-w-0">
@@ -87,21 +47,21 @@ export default function ChatHeader({
             {title}
           </h2>
 
-          <p className="text-xs text-slate-400">
-            {subtitle}
-          </p>
+          <p className="truncate text-xs text-slate-400">{subtitle}</p>
         </div>
       </div>
 
-      <button
-        type="button"
-        className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-slate-100"
-        aria-label="More options"
-      >
-        <MoreHorizontal
-          size={19}
-        />
-      </button>
+      {conversation.isGroup && (
+        <button
+          type="button"
+          onClick={onOpenInfo}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          aria-label="Group info"
+          title="Group info"
+        >
+          <Info size={19} />
+        </button>
+      )}
     </header>
   );
 }

@@ -46,11 +46,11 @@ export default function ProductPreview() {
 
               <div className="flex flex-1 flex-col justify-end gap-4 py-8">
                 <div className="max-w-xs rounded-2xl rounded-bl-sm bg-white/10 p-4 text-sm text-slate-300">
-                  Hey! How's the new project going?
+                  Hey! How&apos;s the new project going?
                 </div>
 
                 <div className="ml-auto max-w-xs rounded-2xl rounded-br-sm bg-white p-4 text-sm text-slate-900">
-                  Pretty good. I'm building the chat experience now.
+                  Pretty good. I&apos;m building the chat experience now.
                 </div>
 
                 <div className="max-w-xs rounded-2xl rounded-bl-sm bg-white/10 p-4 text-sm text-slate-300">

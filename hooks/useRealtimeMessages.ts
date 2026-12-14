@@ -1,99 +1,87 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { messagesKey } from "./useMessages";
-import { CONVERSATIONS_KEY } from "./useConversations";
+import {
+  addMessageToCache,
+  bumpConversation,
+  CONVERSATIONS_KEY,
+  messagesKey,
+  type MessagesData,
+} from "@/lib/chat-cache";
 import { getToken } from "@/lib/storage";
 import { normalizeMessage } from "@/lib/normalize";
-import type { Message } from "@/types/message";
 
-export function useRealtimeMessages() {
+export type SocketStatus =
+  | "connecting"
+  | "connected"
+  | "reconnecting";
+
+/**
+ * One socket for the whole chat screen.
+ *
+ * - message:new → added to *that* conversation's
+ *   cache only, and the conversation moves to the
+ *   top of the list.
+ * - conversation:updated → the list is refetched
+ *   (group created, renamed, members changed).
+ * - after a reconnect, everything is refetched so
+ *   messages sent while offline show up.
+ */
+export function useRealtimeMessages(): SocketStatus {
   const queryClient = useQueryClient();
+
+  const [status, setStatus] =
+    useState<SocketStatus>("connecting");
 
   useEffect(() => {
     const token = getToken();
+    const url = process.env.NEXT_PUBLIC_SOCKET_URL;
 
-    if (!token) return;
+    if (!token || !url) return;
 
-    const socket = io(
-      process.env.NEXT_PUBLIC_SOCKET_URL!,
-      {
-        auth: {
-          token,
-        },
-        transports: ["websocket"],
-      },
-    );
+    const socket = io(url, {
+      auth: { token },
+      transports: ["websocket"],
+    });
 
-    socket.on(
-      "message:new",
-      (payload: unknown) => {
-        const message =
-          normalizeMessage(payload);
+    socket.on("connect", () => setStatus("connected"));
 
-        if (!message.id) return;
-
-        queryClient.setQueriesData(
-          {
-            queryKey: ["messages"],
-          },
-          (old: any) => {
-            if (!old?.pages) return old;
-
-            const exists = old.pages.some(
-              (page: any) =>
-                page.messages?.some(
-                  (item: Message) =>
-                    item.id === message.id,
-                ),
-            );
-
-            if (exists) return old;
-
-            const pages = [...old.pages];
-
-            pages[0] = {
-              ...pages[0],
-              messages: [
-                ...(pages[0]?.messages ?? []),
-                message,
-              ],
-            };
-
-            return {
-              ...old,
-              pages,
-            };
-          },
-        );
-
-        queryClient.invalidateQueries({
-          queryKey: CONVERSATIONS_KEY,
-        });
-      },
-    );
-
-    socket.on(
-      "conversation:updated",
-      () => {
-        queryClient.invalidateQueries({
-          queryKey: CONVERSATIONS_KEY,
-        });
-      },
-    );
+    socket.on("disconnect", () => setStatus("reconnecting"));
 
     socket.on("connect_error", (error) => {
-      console.error(
-        "Socket connection error:",
-        error.message,
+      setStatus("reconnecting");
+      console.error("Socket connection error:", error.message);
+    });
+
+    socket.io.on("reconnect", () => {
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
+    });
+
+    socket.on("message:new", (payload: unknown) => {
+      const message = normalizeMessage(payload);
+
+      if (!message.id || !message.conversationId) return;
+
+      queryClient.setQueryData<MessagesData>(
+        messagesKey(message.conversationId),
+        (old) => addMessageToCache(old, message),
       );
+
+      bumpConversation(queryClient, message);
+    });
+
+    socket.on("conversation:updated", () => {
+      queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     });
 
     return () => {
       socket.disconnect();
     };
   }, [queryClient]);
+
+  return status;
 }

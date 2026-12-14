@@ -1,17 +1,20 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+
 import {
   getCurrentUser,
   login,
 } from "@/lib/api/auth";
 import {
   clearSession,
+  getStoredUser,
   getToken,
   setStoredUser,
   setToken,
@@ -21,57 +24,72 @@ import type { User } from "@/types/user";
 
 export const AUTH_QUERY_KEY = ["current-user"];
 
+const noopSubscribe = () => () => {};
+
+/**
+ * False during server render and hydration,
+ * true afterwards — so we only read
+ * localStorage once we're in the browser.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 export function useAuth() {
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const hydrated = useHydrated();
 
-  const [ready, setReady] = useState(false);
-
-  const hasToken =
-    typeof window !== "undefined"
-      ? Boolean(getToken())
-      : false;
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
+  const hasToken = hydrated && Boolean(getToken());
 
   const query = useQuery({
     queryKey: AUTH_QUERY_KEY,
-    queryFn: getCurrentUser,
-    enabled: ready && hasToken,
+    queryFn: async () => {
+      const user = await getCurrentUser();
+      setStoredUser(user);
+      return user;
+    },
+    enabled: hasToken,
     retry: false,
+    staleTime: 5 * 60_000,
+    /*
+     * Show the cached user immediately; /auth/me
+     * confirms it in the background.
+     */
+    initialData: () =>
+      hasToken ? getStoredUser<User>() ?? undefined : undefined,
+    initialDataUpdatedAt: 0,
   });
 
   const loginMutation = useMutation({
-    mutationFn: (payload: LoginPayload) =>
-      login(payload),
+    mutationFn: (payload: LoginPayload) => login(payload),
 
     onSuccess: ({ token, user }) => {
       setToken(token);
       setStoredUser(user);
-
-      queryClient.setQueryData(
-        AUTH_QUERY_KEY,
-        user,
-      );
+      queryClient.setQueryData(AUTH_QUERY_KEY, user);
     },
   });
 
   function logout() {
     clearSession();
     queryClient.clear();
-    window.location.href = "/login";
+    router.replace("/login");
   }
 
+  const user = hasToken ? (query.data as User | undefined) : undefined;
+
   return {
-    user: query.data as User | undefined,
+    user,
     isLoading:
-      !ready ||
-      query.isLoading ||
+      !hydrated ||
+      (hasToken && query.isLoading) ||
       loginMutation.isPending,
-    isAuthenticated: Boolean(
-      ready && hasToken && query.data,
-    ),
+    isAuthenticated: Boolean(hasToken && user?.id),
     login: loginMutation.mutateAsync,
     loginError: loginMutation.error,
     logout,

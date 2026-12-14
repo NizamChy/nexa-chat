@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import ConversationItem from "./ConversationItem";
@@ -9,6 +9,7 @@ import CreateGroupDialog from "./CreateGroupDialog";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useConversations } from "@/hooks/useConversations";
+import { getConversationTitle } from "@/lib/chat-utils";
 
 interface Props {
   selectedConversation: string | null;
@@ -20,76 +21,54 @@ export default function ConversationList({
   onSelectConversation,
 }: Props) {
   const { user } = useAuth();
-
-  const {
-    conversations,
-    isLoading,
-  } = useConversations();
+  const { conversations, isLoading, isError, refetch } = useConversations();
 
   const [search, setSearch] = useState("");
-  const [newConversationOpen, setNewConversationOpen] =
-    useState(false);
-  const [groupOpen, setGroupOpen] =
-    useState(false);
+  const [dialog, setDialog] = useState<"direct" | "group" | null>(null);
 
   const filtered = useMemo(() => {
     const value = search.trim().toLowerCase();
 
     if (!value) return conversations;
 
-    return conversations.filter(
-      (conversation) => {
-        const participantNames =
-          conversation.participants
-            .map((participant) =>
-              participant.name.toLowerCase(),
-            )
-            .join(" ");
+    return conversations.filter((conversation) => {
+      const haystack = [
+        getConversationTitle(conversation, user?.id),
+        ...conversation.participants.map(
+          (participant) => `${participant.name} ${participant.phone}`,
+        ),
+      ]
+        .join(" ")
+        .toLowerCase();
 
-        return (
-          conversation.name
-            ?.toLowerCase()
-            .includes(value) ||
-          participantNames.includes(value)
-        );
-      },
-    );
-  }, [conversations, search]);
+      return haystack.includes(value);
+    });
+  }, [conversations, search, user?.id]);
 
   return (
     <>
       <div className="flex h-full flex-col">
         <header className="border-b p-5">
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                Messages
-              </p>
-
-              <h1 className="text-xl font-bold">
-                Conversations
-              </h1>
-            </div>
+          <div className="mb-4 flex items-center justify-between">
+            <h1 className="text-xl font-bold">Chats</h1>
 
             <div className="flex gap-2">
               <button
-                onClick={() =>
-                  setGroupOpen(true)
-                }
-                className="flex h-10 w-10 items-center justify-center rounded-xl border transition hover:bg-slate-50"
+                type="button"
+                onClick={() => setDialog("group")}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border text-slate-700 transition hover:bg-slate-50"
                 aria-label="Create group"
+                title="Create group"
               >
-                <span className="text-lg">
-                  +
-                </span>
+                <Users size={18} />
               </button>
 
               <button
-                onClick={() =>
-                  setNewConversationOpen(true)
-                }
+                type="button"
+                onClick={() => setDialog("direct")}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 text-white transition hover:bg-slate-800"
                 aria-label="New conversation"
+                title="New conversation"
               >
                 <Plus size={18} />
               </button>
@@ -104,10 +83,9 @@ export default function ConversationList({
 
             <input
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search conversations"
+              aria-label="Search conversations"
               className="w-full rounded-xl bg-slate-100 py-3 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-slate-200"
             />
           </div>
@@ -116,52 +94,58 @@ export default function ConversationList({
         <div className="flex-1 overflow-y-auto p-2">
           {isLoading ? (
             <ConversationSkeleton />
+          ) : isError ? (
+            <div className="px-5 py-16 text-center">
+              <p className="text-sm font-medium">
+                Couldn&apos;t load conversations
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-3 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+              >
+                Try again
+              </button>
+            </div>
           ) : filtered.length ? (
             filtered.map((conversation) => (
               <ConversationItem
                 key={conversation.id}
                 conversation={conversation}
-                selected={
-                  selectedConversation ===
-                  conversation.id
-                }
+                selected={selectedConversation === conversation.id}
                 currentUserId={user?.id}
-                onClick={() =>
-                  onSelectConversation(
-                    conversation.id,
-                  )
-                }
+                onClick={() => onSelectConversation(conversation.id)}
               />
             ))
+          ) : search.trim() ? (
+            <p className="px-5 py-16 text-center text-sm text-slate-400">
+              No conversations match &ldquo;{search.trim()}&rdquo;.
+            </p>
           ) : (
             <div className="px-5 py-16 text-center">
-              <p className="text-sm font-medium">
-                No conversations yet
-              </p>
+              <p className="text-sm font-medium">No conversations yet</p>
 
               <p className="mt-2 text-xs text-slate-400">
-                Start a new conversation to get started.
+                Start one with the + button.
               </p>
             </div>
           )}
         </div>
       </div>
 
-      <NewConversation
-        open={newConversationOpen}
-        onOpenChange={setNewConversationOpen}
-        onConversationCreated={
-          onSelectConversation
-        }
-      />
+      {dialog === "direct" && (
+        <NewConversation
+          onClose={() => setDialog(null)}
+          onConversationCreated={onSelectConversation}
+        />
+      )}
 
-      <CreateGroupDialog
-        open={groupOpen}
-        onOpenChange={setGroupOpen}
-        onGroupCreated={
-          onSelectConversation
-        }
-      />
+      {dialog === "group" && (
+        <CreateGroupDialog
+          onClose={() => setDialog(null)}
+          onGroupCreated={onSelectConversation}
+        />
+      )}
     </>
   );
 }
@@ -169,21 +153,16 @@ export default function ConversationList({
 function ConversationSkeleton() {
   return (
     <div className="space-y-2 p-2">
-      {Array.from({ length: 5 }).map(
-        (_, index) => (
-          <div
-            key={index}
-            className="flex gap-3 rounded-2xl p-3"
-          >
-            <div className="h-12 w-12 animate-pulse rounded-full bg-slate-100" />
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="flex gap-3 rounded-2xl p-3">
+          <div className="h-12 w-12 animate-pulse rounded-full bg-slate-100" />
 
-            <div className="flex-1 space-y-2 pt-1">
-              <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
-              <div className="h-2 w-36 animate-pulse rounded bg-slate-100" />
-            </div>
+          <div className="flex-1 space-y-2 pt-1">
+            <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
+            <div className="h-2 w-36 animate-pulse rounded bg-slate-100" />
           </div>
-        ),
-      )}
+        </div>
+      ))}
     </div>
   );
 }

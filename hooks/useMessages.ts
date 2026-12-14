@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -10,206 +11,162 @@ import {
   getMessages,
   sendMessage,
 } from "@/lib/api/messages";
-
-import type { Message } from "@/types/message";
-
+import {
+  addMessageToCache,
+  bumpConversation,
+  messagesKey,
+  replaceMessageInCache,
+  type MessagesData,
+} from "@/lib/chat-cache";
 import { sortMessagesChronologically } from "@/lib/chat-utils";
+import { getStoredUser } from "@/lib/storage";
+import type { Message } from "@/types/message";
+import type { User } from "@/types/user";
 
-export function messagesKey(
-  conversationId: string,
-) {
-  return [
-    "messages",
-    conversationId,
-  ] as const;
-}
+export { messagesKey };
 
-function addMessageToCache(
-  old: any,
-  message: Message,
-) {
-  if (!old?.pages?.length) {
-    return old;
-  }
-
-  const alreadyExists =
-    old.pages.some(
-      (page: any) =>
-        page.messages?.some(
-          (item: Message) =>
-            String(item.id) ===
-            String(message.id),
-        ),
-    );
-
-  if (alreadyExists) {
-    return old;
-  }
-
-  const pages = [...old.pages];
-
-  /*
-   * Page 0 is the newest page.
-   *
-   * We don't depend on the API's
-   * internal ordering here because
-   * useMessages() sorts the final list
-   * chronologically before rendering.
-   */
-  pages[0] = {
-    ...pages[0],
-    messages: [
-      ...(pages[0]?.messages ?? []),
-      message,
-    ],
-  };
-
-  return {
-    ...old,
-    pages,
-  };
-}
+const PAGE_SIZE = 30;
 
 export function useMessages(
   conversationId: string | null,
 ) {
-  const queryClient =
-    useQueryClient();
+  const query = useInfiniteQuery({
+    queryKey: conversationId
+      ? messagesKey(conversationId)
+      : ["messages", "none"],
 
-  const query =
-    useInfiniteQuery({
-      queryKey: conversationId
-        ? messagesKey(
-            conversationId,
-          )
-        : ["messages", "none"],
+    queryFn: ({ pageParam }) =>
+      getMessages(conversationId!, {
+        limit: PAGE_SIZE,
+        before: pageParam,
+      }),
 
-      queryFn: ({
-        pageParam,
-      }) =>
-        getMessages(
-          conversationId!,
-          {
-            limit: 30,
-            before: pageParam,
-          },
-        ),
+    initialPageParam: undefined as string | undefined,
 
-      initialPageParam:
-        undefined as
-          | string
-          | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore
+        ? lastPage.nextCursor ?? undefined
+        : undefined,
 
-      getNextPageParam:
-        (lastPage) =>
-          lastPage.hasMore
-            ? lastPage.nextCursor ??
-              undefined
-            : undefined,
+    enabled: Boolean(conversationId),
 
-      enabled:
-        Boolean(conversationId),
+    /*
+     * New messages arrive over the socket, so
+     * there's no need to refetch every page
+     * whenever the window regains focus. The
+     * socket hook refetches after a reconnect.
+     */
+    staleTime: Infinity,
+  });
 
-      staleTime: 5_000,
-    });
-
-  const sendMutation =
-    useMutation({
-      mutationFn: ({
-        text,
-      }: {
-        text: string;
-      }) =>
-        sendMessage(
-          conversationId!,
-          text,
-        ),
-
-      onSuccess: (message) => {
-        /*
-         * Immediately put the sent message
-         * into the current conversation.
-         *
-         * This prevents waiting for a refetch
-         * or socket event.
-         */
-        queryClient.setQueryData(
-          messagesKey(
-            conversationId!,
-          ),
-          (old: any) =>
-            addMessageToCache(
-              old,
-              message,
-            ),
-        );
-
-        /*
-         * Still refetch in the background so
-         * server state remains authoritative.
-         */
-        queryClient.invalidateQueries({
-          queryKey:
-            messagesKey(
-              conversationId!,
-            ),
-        });
-      },
-    });
+  const pages = query.data?.pages;
 
   /*
-   * IMPORTANT:
-   *
-   * Do NOT reverse pages.
-   *
-   * Pagination pages can come from newest
-   * to oldest. We flatten everything and
-   * sort by createdAt instead.
+   * Pages go newest → oldest. Flatten, drop
+   * duplicates, then sort oldest → newest for
+   * display.
    */
-  const allMessages =
-    query.data?.pages.flatMap(
-      (page) =>
-        page.messages,
-    ) ?? [];
+  const messages = useMemo(() => {
+    const seen = new Set<string>();
+    const unique: Message[] = [];
 
-  /*
-   * Remove duplicate messages.
-   */
-  const uniqueMessages =
-    allMessages.filter(
-      (
-        message,
-        index,
-        array,
-      ) =>
-        array.findIndex(
-          (item) =>
-            String(item.id) ===
-            String(message.id),
-        ) === index,
-    );
+    for (const page of pages ?? []) {
+      for (const message of page.messages) {
+        if (!seen.has(message.id)) {
+          seen.add(message.id);
+          unique.push(message);
+        }
+      }
+    }
 
-  /*
-   * Final display order:
-   *
-   * OLD
-   * ↓
-   * NEW
-   */
-  const messages =
-    sortMessagesChronologically(
-      uniqueMessages,
-    );
+    return sortMessagesChronologically(unique);
+  }, [pages]);
 
   return {
     ...query,
-
     messages,
-
-    sendMessage:
-      sendMutation.mutateAsync,
-
-    isSending:
-      sendMutation.isPending,
   };
+}
+
+/**
+ * Sends with an optimistic bubble: the message
+ * shows straight away as "sending", is swapped
+ * for the server copy on success, and is removed
+ * again if the request fails (the caller puts
+ * the text back in the input).
+ */
+export function useSendMessage(conversationId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ text }: { text: string; tempId: string }) =>
+      sendMessage(conversationId, text),
+
+    onMutate: ({ text, tempId }) => {
+      /*
+       * No cancelQueries() here: cancelling the
+       * first history fetch would leave the chat
+       * empty. If history hasn't loaded yet, the
+       * optimistic add is simply skipped and the
+       * message shows once the fetch lands.
+       */
+      const key = messagesKey(conversationId);
+
+      const me = getStoredUser<User>();
+
+      const optimistic: Message = {
+        id: tempId,
+        conversationId,
+        senderId: me?.id ?? "",
+        text,
+        createdAt: new Date().toISOString(),
+        pending: true,
+      };
+
+      queryClient.setQueryData<MessagesData>(key, (old) =>
+        addMessageToCache(old, optimistic),
+      );
+    },
+
+    onSuccess: (message, { tempId }) => {
+      const saved: Message = {
+        ...message,
+        conversationId:
+          message.conversationId || conversationId,
+      };
+
+      queryClient.setQueryData<MessagesData>(
+        messagesKey(conversationId),
+        /*
+         * Swap the optimistic copy; if history
+         * loaded after we sent (so there was no
+         * optimistic copy), add the message now.
+         */
+        (old) =>
+          addMessageToCache(
+            replaceMessageInCache(old, tempId, saved),
+            saved,
+          ),
+      );
+
+      bumpConversation(queryClient, saved);
+
+      const data = queryClient.getQueryData<MessagesData>(
+        messagesKey(conversationId),
+      );
+
+      if (!data) {
+        queryClient.invalidateQueries({
+          queryKey: messagesKey(conversationId),
+        });
+      }
+    },
+
+    onError: (_error, { tempId }) => {
+      queryClient.setQueryData<MessagesData>(
+        messagesKey(conversationId),
+        (old) => replaceMessageInCache(old, tempId, null),
+      );
+    },
+  });
 }
